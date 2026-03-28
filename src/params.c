@@ -5,6 +5,9 @@
 #include <linux/types.h>
 
 
+#include "main.h"
+
+
 static int start_search(const char *val, const struct kernel_param *kp) 
 {
 	unsigned int value;
@@ -15,6 +18,7 @@ static int start_search(const char *val, const struct kernel_param *kp)
 	}
 	
 	pr_info("search for %u\n", value);
+	mod_ctx.last_value = value;
 	return 0;
 }
 static const struct kernel_param_ops search_param_ops = { .set = start_search };
@@ -24,20 +28,29 @@ MODULE_PARM_DESC(search, "write (uint) value to search for it in hash table");
 
 static int start_rebuild(const char *val, const struct kernel_param *kp) 
 {
+	int value;
+	if ( 0 != kstrtoint(val, 0, &value))
+		return 0;
+	if (value == 0)
+		return 0;
 	pr_info("regen random values and rebuild hashtable\n");
 	return 0;
 }
 static const struct kernel_param_ops rebuild_param_ops = { .set = start_rebuild };
 module_param_cb(rebuild, &rebuild_param_ops, NULL, S_IWUSR | S_IWGRP);
-MODULE_PARM_DESC(rebuild, "write ANY value to regenerate random vaues and hash table");
+MODULE_PARM_DESC(rebuild, "write NONZERO integer value to regenerate random vaues and hash table");
 
 
 static int write_bucket_id(const char *val, const struct kernel_param *kp) 
 {
 	unsigned int bucket_id;
-	int res = kstrtouint(val, 0, &bucket_id);
-	if (res != 0) {
+	if (kstrtouint(val, 0, &bucket_id) != 0) {
 		pr_warn("failed to convert \"%s\" to uint\n", val);
+		return -EINVAL;
+	}
+	
+	if (bucket_id >= (1 << mod_ctx.num_buckets_bits)) {
+		pr_warn("value too big\n");
 		return -EINVAL;
 	}
 	
@@ -51,7 +64,10 @@ MODULE_PARM_DESC(bucket_id, "write (uint) bucket_id to view it's contents");
 
 static int get_result(char *buffer, const struct kernel_param *kp)
 {
-	return scnprintf(buffer, PAGE_SIZE, "found=1 value=42 bucket=10\n");
+	if (mod_ctx.last_found == 0)
+		return scnprintf(buffer, PAGE_SIZE, "found=0 value=%u\n", mod_ctx.last_value);
+	return scnprintf(buffer, PAGE_SIZE, "found=1 value=%u bucket=%u\n", mod_ctx.last_value, mod_ctx.last_bucket);
+	
 }
 static const struct kernel_param_ops result_param_ops = { .get = get_result };
 module_param_cb(result, &result_param_ops, NULL, S_IRUGO);
