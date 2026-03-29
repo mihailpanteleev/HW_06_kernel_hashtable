@@ -20,7 +20,6 @@ module_param(array_size, uint, S_IRUGO);
 
 static int __init ht_init(void) 
 {
-	pr_info("%s\n", __FUNCTION__);
 	if (array_size == 0) {
 		pr_warn("ERROR array_size == 0\n");
 		return -EINVAL;
@@ -40,7 +39,7 @@ static int __init ht_init(void)
 		return ret;
 	}
 	
-	pr_info("%s done: array_size=%d\n", __FUNCTION__, ctx.array_size);
+	pr_info("%s: array_size=%d bucket_count=%u\n", __FUNCTION__, ctx.array_size, (1<<NUM_BUCKETS_BITS));
 	return 0;
 } 
 module_init(ht_init);

@@ -6,6 +6,7 @@
 
 #include "main.h"
 #include "build.h"
+#include "search.h"
 
 
 static int start_search(const char *val, const struct kernel_param *kp) 
@@ -17,9 +18,7 @@ static int start_search(const char *val, const struct kernel_param *kp)
 		return -EINVAL;
 	}
 	
-	pr_info("search for %u\n", value);
-	ctx.last_value = value;
-	return 0;
+	return search_value(value);
 }
 static const struct kernel_param_ops search_param_ops = { .set = start_search };
 module_param_cb(search, &search_param_ops, NULL, S_IWUSR | S_IWGRP);
@@ -35,8 +34,8 @@ static int start_rebuild(const char *val, const struct kernel_param *kp)
 		return 0;
 	pr_info("regen random values and rebuild hashtable\n");
 	
-	build_table();
-	return 0;
+	clean_table();
+	return build_table();
 }
 static const struct kernel_param_ops rebuild_param_ops = { .set = start_rebuild };
 module_param_cb(rebuild, &rebuild_param_ops, NULL, S_IWUSR | S_IWGRP);

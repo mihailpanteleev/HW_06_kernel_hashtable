@@ -17,6 +17,7 @@ static struct hash_entry *new_entry(unsigned int value) {
 
 
 int build_table(void) {
+	ctx.last_found = 0;
 	struct hash_entry *entry;
 	if (ctx.array_size <= 0xFF) {
 		for (unsigned int i = 0; i < ctx.array_size; i++) {
