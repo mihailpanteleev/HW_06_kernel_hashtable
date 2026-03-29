@@ -4,8 +4,8 @@
 #include <linux/stat.h>
 #include <linux/types.h>
 
-
 #include "main.h"
+#include "build.h"
 
 
 static int start_search(const char *val, const struct kernel_param *kp) 
@@ -18,7 +18,7 @@ static int start_search(const char *val, const struct kernel_param *kp)
 	}
 	
 	pr_info("search for %u\n", value);
-	mod_ctx.last_value = value;
+	ctx.last_value = value;
 	return 0;
 }
 static const struct kernel_param_ops search_param_ops = { .set = start_search };
@@ -34,6 +34,8 @@ static int start_rebuild(const char *val, const struct kernel_param *kp)
 	if (value == 0)
 		return 0;
 	pr_info("regen random values and rebuild hashtable\n");
+	
+	build_table();
 	return 0;
 }
 static const struct kernel_param_ops rebuild_param_ops = { .set = start_rebuild };
@@ -49,7 +51,7 @@ static int write_bucket_id(const char *val, const struct kernel_param *kp)
 		return -EINVAL;
 	}
 	
-	if (bucket_id >= (1 << mod_ctx.num_buckets_bits)) {
+	if (bucket_id >= (1 << NUM_BUCKETS_BITS)) {
 		pr_warn("value too big\n");
 		return -EINVAL;
 	}
@@ -64,9 +66,9 @@ MODULE_PARM_DESC(bucket_id, "write (uint) bucket_id to view it's contents");
 
 static int get_result(char *buffer, const struct kernel_param *kp)
 {
-	if (mod_ctx.last_found == 0)
-		return scnprintf(buffer, PAGE_SIZE, "found=0 value=%u\n", mod_ctx.last_value);
-	return scnprintf(buffer, PAGE_SIZE, "found=1 value=%u bucket=%u\n", mod_ctx.last_value, mod_ctx.last_bucket);
+	if (ctx.last_found == 0)
+		return scnprintf(buffer, PAGE_SIZE, "found=0 value=%u\n", ctx.last_value);
+	return scnprintf(buffer, PAGE_SIZE, "found=1 value=%u bucket=%u\n", ctx.last_value, ctx.last_bucket);
 	
 }
 static const struct kernel_param_ops result_param_ops = { .get = get_result };
