@@ -56,6 +56,7 @@ static int write_bucket_id(const char *val, const struct kernel_param *kp)
 		return -EINVAL;
 	}
 	
+	ctx.current_bucket_id = bucket_id;
 	pr_info("bucket_id=%u\n", bucket_id);
 	return 0;
 }
@@ -78,7 +79,17 @@ MODULE_PARM_DESC(result, "read search result");
 
 static int get_bucket_dump(char *buffer, const struct kernel_param *kp)
 {
-	return scnprintf(buffer, PAGE_SIZE, "bucket_id=5 len=7: 1 5 9 13 17 21 25\n");
+	unsigned int count = 0;
+	struct hash_entry *entry;
+	hlist_for_each_entry(entry, &ctx.htable[ctx.current_bucket_id], node) {
+		count++;
+	}
+	int n = scnprintf(buffer, PAGE_SIZE, "bucket_id=%u len=%u:", ctx.current_bucket_id, count);	
+	hlist_for_each_entry(entry, &ctx.htable[ctx.current_bucket_id], node) {
+		n += scnprintf(buffer+n, PAGE_SIZE-n, " %u", entry->value);
+	}
+	n += scnprintf(buffer+n, PAGE_SIZE-n, "\n");
+	return n;
 }
 static const struct kernel_param_ops bucket_dump_param_ops = { .get = get_bucket_dump };
 module_param_cb(bucket_dump, &bucket_dump_param_ops, NULL, S_IRUGO);

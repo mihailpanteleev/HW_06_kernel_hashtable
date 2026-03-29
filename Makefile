@@ -9,7 +9,7 @@ clean:
 	$(MAKE) -C $(KERNEL_DIR) M=$(PWD) clean
 
 start:
-	insmod $(MOD_NAME).ko array_size=100
+	insmod $(MOD_NAME).ko array_size=1000
 
 stop:
 	rmmod $(MOD_NAME)
